@@ -35,15 +35,15 @@ describe("append-drop", ()=> {
     SharedMempool.initMemory( mem );
     const mempool = new SharedMempool( mem ) as unknown as PrivateMempool;
 
-    const initialAviableSpace = mempool._readAviableSpace();
+    const initialAvailableSpace = mempool._readAvailableSpace();
     const maxTxsBySpace = Math.max(
         5, // always at least 5 txs
-        Math.floor( initialAviableSpace / MAX_TX_SIZE ) - 2
+        Math.floor( initialAvailableSpace / MAX_TX_SIZE ) - 2
     );
 
     let nTxs = 0;
 
-    let expectedAviableSpace = initialAviableSpace;
+    let expectedAvailableSpace = initialAvailableSpace;
 
     test("append many", async () => {
         let status = MempoolAppendStatus.Ok;
@@ -57,7 +57,7 @@ describe("append-drop", ()=> {
 
             expect( status ).toBe( MempoolAppendStatus.Ok );
             expect( appendResult.nTxs ).toBe( ++nTxs );
-            expect( appendResult.aviableSpace ).toBe( expectedAviableSpace -= bytes.length );
+            expect( appendResult.availableSpace ).toBe( expectedAvailableSpace -= bytes.length );
         }
     });
 
@@ -65,7 +65,7 @@ describe("append-drop", ()=> {
         const { hash } = getTx( randSize() );
         await mempool.drop([ hash ]);
         expect( await mempool.getTxCount() ).toBe( nTxs );
-        expect( mempool._readAviableSpace() ).toBe( expectedAviableSpace );
+        expect( mempool._readAvailableSpace() ).toBe( expectedAvailableSpace );
     });
 
     test("drop last", async () => {
@@ -74,11 +74,11 @@ describe("append-drop", ()=> {
         const { hash, size: txSize } = hs[ hs.length - 1 ];
 
         await mempool.drop([ hash ]);
-        expectedAviableSpace -= txSize;
+        expectedAvailableSpace -= txSize;
         nTxs--;
 
         expect( await mempool.getTxCount() ).toBe( nTxs );
-        expect( mempool._readAviableSpace() ).toBe( expectedAviableSpace );
+        expect( mempool._readAvailableSpace() ).toBe( expectedAvailableSpace );
         expect( await mempool.getTxHashesAndSizes() ).toEqual( hs.slice( 0, hs.length - 1 ) );
     });
 
@@ -91,7 +91,7 @@ describe("append-drop", ()=> {
         const { hash, size: txSize } = hs[ hs.length >>> 1 ];
 
         await mempool.drop([ hash ]);
-        expectedAviableSpace += txSize;
+        expectedAvailableSpace += txSize;
         nTxs--;
 
         const filteredBefore = hashes.filter( h => !eqMempoolTxHash( h, hash ) )
@@ -102,7 +102,7 @@ describe("append-drop", ()=> {
 
 
         expect( await mempool.getTxCount() ).toBe( nTxs );
-        expect( mempool._readAviableSpace() ).toBe( expectedAviableSpace );
+        expect( mempool._readAvailableSpace() ).toBe( expectedAvailableSpace );
         expect( hashesAfter.length ).toEqual( filteredBefore.length );
         
         expect( hashesAfter ).toEqual( filteredBefore );
@@ -126,11 +126,11 @@ describe("append-drop", ()=> {
         const { hash, size: txSize } = hs[ 0 ];
 
         await mempool.drop([ hash ]);
-        expectedAviableSpace += txSize;
+        expectedAvailableSpace += txSize;
         nTxs--;
 
         expect( await mempool.getTxCount() ).toBe( nTxs );
-        expect( mempool._readAviableSpace() ).toBe( expectedAviableSpace );
+        expect( mempool._readAvailableSpace() ).toBe( expectedAvailableSpace );
         expect( await mempool.getTxHashesAndSizes() ).toEqual( hs.slice( 1 ) );
     });
 
@@ -138,11 +138,11 @@ describe("append-drop", ()=> {
         const hashes = await mempool.getTxHashes();
 
         await mempool.drop( hashes );
-        expectedAviableSpace = initialAviableSpace;
+        expectedAvailableSpace = initialAvailableSpace;
         nTxs = 0;
 
         expect( await mempool.getTxCount() ).toBe( nTxs );
-        expect( mempool._readAviableSpace() ).toBe( expectedAviableSpace );
+        expect( mempool._readAvailableSpace() ).toBe( expectedAvailableSpace );
         expect( await mempool.getTxHashesAndSizes() ).toEqual( [] );
     });
 
@@ -159,7 +159,7 @@ describe("append-drop", ()=> {
             if( status === MempoolAppendStatus.Ok )
             {
                 expect( appendResult.nTxs ).toBe( ++nTxs );
-                expect( appendResult.aviableSpace ).toBe( expectedAviableSpace -= bytes.length );
+                expect( appendResult.availableSpace ).toBe( expectedAvailableSpace -= bytes.length );
             }
         }
         expect( await mempool.getTxCount() ).toBe( mempool.config.maxTxs );

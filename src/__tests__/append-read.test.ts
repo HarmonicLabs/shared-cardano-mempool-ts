@@ -10,7 +10,7 @@ describe("Mempool write and read", () => {
     SharedMempool.initMemory( mem );
     const mempool = new SharedMempool( mem ) as unknown as PrivateMempool;
 
-    const initialAviableSpace = mempool._readAviableSpace();
+    const initialAvailableSpace = mempool._readAvailableSpace();
 
     const size = 512;
 
@@ -30,7 +30,7 @@ describe("Mempool write and read", () => {
 
         expect( appendResult.status ).toBe( MempoolAppendStatus.Ok );
         expect( appendResult.nTxs ).toBe( 1 );
-        expect( appendResult.aviableSpace ).toBe( initialAviableSpace - tx.length );
+        expect( appendResult.availableSpace ).toBe( initialAvailableSpace - tx.length );
 
     });
 
@@ -81,7 +81,7 @@ describe("Mempool write and read", () => {
 
         expect( appendResult.status ).toBe( MempoolAppendStatus.Ok );
         expect( appendResult.nTxs ).toBe( 2 );
-        expect( appendResult.aviableSpace ).toBe( initialAviableSpace - tx.length - tx2.length );
+        expect( appendResult.availableSpace ).toBe( initialAvailableSpace - tx.length - tx2.length );
 
     });
 
@@ -144,7 +144,7 @@ describe("Mempool write and read", () => {
 
         expect( appendResult.status ).toBe( MempoolAppendStatus.AlreadyPresent );
         expect( appendResult.nTxs ).toBe( 2 );
-        expect( appendResult.aviableSpace ).toBe( initialAviableSpace - tx.length - tx2.length );
+        expect( appendResult.availableSpace ).toBe( initialAvailableSpace - tx.length - tx2.length );
 
     });
 

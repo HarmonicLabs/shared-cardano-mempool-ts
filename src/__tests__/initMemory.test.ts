@@ -12,8 +12,8 @@ describe("Mempool write and read", () => {
         expect( mempool.config.size ).toBe( mem.byteLength );
     });
 
-    test("correct aviable size", async () => {
-        expect( mempool._readAviableSpace() )
+    test("correct available size", async () => {
+        expect( mempool._readAvailableSpace() )
         .toBe( mempool.config.size - mempool.config.startTxsU8 );
     });
 

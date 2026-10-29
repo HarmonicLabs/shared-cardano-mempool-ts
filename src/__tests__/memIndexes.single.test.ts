@@ -11,12 +11,11 @@ describe("memIndexes", () => {
     SharedMempool.initMemory( mem );
     const mempool = new SharedMempool( mem ) as unknown as PrivateMempool;
 
-    const initialAviableSpace = mempool._readAviableSpace();
+    const initialAvailableSpace = mempool._readAvailableSpace();
     const maxTxs = mempool.config.maxTxs;
-    const txSize = Math.floor( initialAviableSpace / maxTxs ) - 16;
+    const txSize = Math.floor( initialAvailableSpace / maxTxs ) - 16;
 
-    let expectedAviableSpace = initialAviableSpace;
-
+    let expectedAvailableSpace = initialAvailableSpace;
     function readAllIndexes(): MempoolIndex[]
     {
         const nTxs = mempool._getTxCount();
@@ -35,7 +34,7 @@ describe("memIndexes", () => {
 
     test("write 1 index", async () => {
         mempool._writeTxIndexAt ( 0, { start: mempool.config.startTxsU8, size: txSize } );
-        expectedAviableSpace -= txSize;
+        expectedAvailableSpace -= txSize;
         mempool._incrementTxCount();
     });
 
@@ -49,8 +48,8 @@ describe("memIndexes", () => {
     function clearTxs()
     {
         mempool._writeTxCount( 0 );
-        mempool._writeAviableSpace( initialAviableSpace );
-        expectedAviableSpace = initialAviableSpace;
+        mempool._writeAvailableSpace( initialAvailableSpace );
+        expectedAvailableSpace = initialAvailableSpace;
     }
 
     test("set nTxs to 0 and read indexes", async () => {
@@ -63,10 +62,10 @@ describe("memIndexes", () => {
         for( let i = 0; i < maxTxs; i++ )
         {
             mempool._writeTxIndexAt ( i, { start: mempool.config.startTxsU8 + i * txSize, size: txSize } );
-            expectedAviableSpace -= txSize;
+            expectedAvailableSpace -= txSize;
             mempool._incrementTxCount();
         }
-        mempool._writeAviableSpace( expectedAviableSpace );
+        mempool._writeAvailableSpace( expectedAvailableSpace );
         expect( readAllIndexes().length ).toBe( maxTxs );
     });
 
