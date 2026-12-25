@@ -11,11 +11,11 @@ describe("memIndexes", () => {
     SharedMempool.initMemory( mem );
     const mempool = new SharedMempool( mem ) as unknown as PrivateMempool;
 
-    const initialAviableSpace = mempool._readAviableSpace();
+    const initialAvailableSpace = mempool._readAvailableSpace();
     const maxTxs = mempool.config.maxTxs;
-    const txSize = Math.floor( initialAviableSpace / maxTxs ) - 16;
+    const txSize = Math.floor( initialAvailableSpace / maxTxs ) - 16;
 
-    let expectedAviableSpace = initialAviableSpace;
+let expectedAvailableSpace = initialAvailableSpace;
 
     function readAllIndexes(): MempoolIndex[]
     {
@@ -31,18 +31,18 @@ describe("memIndexes", () => {
     function clearTxs()
     {
         mempool._writeTxCount( 0 );
-        mempool._writeAviableSpace( initialAviableSpace );
-        expectedAviableSpace = initialAviableSpace;
+        mempool._writeAvailableSpace( initialAvailableSpace );
+        expectedAvailableSpace = initialAvailableSpace;
     }
 
     test("write maxTxs indexes", async () => {
         for( let i = 0; i < maxTxs; i++ )
         {
             mempool._writeTxIndexAt ( i, { start: mempool.config.startTxsU8 + i * txSize, size: txSize } );
-            expectedAviableSpace -= txSize;
+            expectedAvailableSpace -= txSize;
             mempool._incrementTxCount();
         }
-        mempool._writeAviableSpace( expectedAviableSpace );
+        mempool._writeAvailableSpace( expectedAvailableSpace );
         expect( readAllIndexes().length ).toBe( maxTxs );
     });
 
@@ -65,8 +65,8 @@ describe("memIndexes", () => {
         {
             mempool._incrementTxCount();
         }
-        expectedAviableSpace -= txSize * maxTxs;
-        mempool._writeAviableSpace( expectedAviableSpace );
+        expectedAvailableSpace -= txSize * maxTxs;
+        mempool._writeAvailableSpace( expectedAvailableSpace );
         const nextIndexes = readAllIndexes();
 
         expect( nextIndexes.length ).toBe( maxTxs );
@@ -80,17 +80,17 @@ describe("memIndexes but random", () => {
     SharedMempool.initMemory( mem );
     const mempool = new SharedMempool( mem ) as unknown as PrivateMempool;
 
-    const initialAviableSpace = mempool._readAviableSpace();
+    const initialAvailableSpace = mempool._readAvailableSpace();
     const maxTxs = mempool.config.maxTxs;
     
-    const _txSize = Math.floor( initialAviableSpace / maxTxs ) - 16;
+    const _txSize = Math.floor( initialAvailableSpace / maxTxs ) - 16;
     const _minSize = 128
     function randSize()
     {
         return Math.floor( Math.random() * (_txSize - _minSize) ) + _minSize;
     }
 
-    let expectedAviableSpace = initialAviableSpace;
+    let expectedAvailableSpace = initialAvailableSpace;
 
     function readAllIndexes(): MempoolIndex[]
     {
@@ -106,8 +106,8 @@ describe("memIndexes but random", () => {
     function clearTxs()
     {
         mempool._writeTxCount( 0 );
-        mempool._writeAviableSpace( initialAviableSpace );
-        expectedAviableSpace = initialAviableSpace;
+        mempool._writeAvailableSpace( initialAvailableSpace );
+        expectedAvailableSpace = initialAvailableSpace;
     }
 
     let allIdxs: MempoolIndex[] = [];
@@ -120,11 +120,11 @@ describe("memIndexes but random", () => {
             prevIdx = { start: prevIdx.start + prevIdx.size, size };
             allIdxs.push( prevIdx );
             mempool._writeTxIndexAt( i, prevIdx );
-            expectedAviableSpace -= size;
-            mempool._writeAviableSpace( expectedAviableSpace );
+            expectedAvailableSpace -= size;
+            mempool._writeAvailableSpace( expectedAvailableSpace );
             mempool._incrementTxCount();
         }
-        mempool._writeAviableSpace( expectedAviableSpace );
+        mempool._writeAvailableSpace( expectedAvailableSpace );
         expect( readAllIndexes().length ).toBe( maxTxs );
     });
 
@@ -134,7 +134,7 @@ describe("memIndexes but random", () => {
  
     test("clear and _writeConsecutiveMemIndexes", async () => {
         const initialIndexes = readAllIndexes();
-        const realAviableSpace = mempool._readAviableSpace();
+        const realAvailableSpace = mempool._readAvailableSpace();
         clearTxs();
         expect( readAllIndexes().length ).toBe( 0 );
 
@@ -143,8 +143,8 @@ describe("memIndexes but random", () => {
         {
             mempool._incrementTxCount();
         }
-        mempool._writeAviableSpace( realAviableSpace );
-        expectedAviableSpace = realAviableSpace;
+        mempool._writeAvailableSpace( realAvailableSpace );
+        expectedAvailableSpace = realAvailableSpace;
         const nextIndexes = readAllIndexes();
 
         expect( nextIndexes.length ).toBe( maxTxs );
@@ -155,9 +155,9 @@ describe("memIndexes but random", () => {
 
     test("move indexes (overwrite middle)", async () => {
         const initialIndexes = readAllIndexes();
-        const realAviableSpace = mempool._readAviableSpace();
+        const realAvailableSpace = mempool._readAvailableSpace();
 
-        expect( realAviableSpace ).toBe( expectedAviableSpace );
+        expect( realAvailableSpace ).toBe( expectedAvailableSpace );
         expect( mempool._getTxCount() ).toBe( nTxs );
 
         const to = Math.floor(maxTxs / 2);
@@ -176,8 +176,8 @@ describe("memIndexes but random", () => {
         );
 
         mempool._subTxCount( removed.length );
-        expectedAviableSpace = expectedAviableSpace + totRemovedSpace;
-        mempool._writeAviableSpace ( expectedAviableSpace );
+        expectedAvailableSpace = expectedAvailableSpace + totRemovedSpace;
+        mempool._writeAvailableSpace ( expectedAvailableSpace );
 
         const nextIndexes = readAllIndexes();
         const expectedNext = initialIndexes.slice( 0, to ).concat( moved );
@@ -189,9 +189,9 @@ describe("memIndexes but random", () => {
 
     test("move indexes (overwrite start)", async () => {
         const initialIndexes = readAllIndexes();
-        const realAviableSpace = mempool._readAviableSpace();
+        const realAvailableSpace = mempool._readAvailableSpace();
 
-        expect( realAviableSpace ).toBe( expectedAviableSpace );
+        expect( realAvailableSpace ).toBe( expectedAvailableSpace );
         expect( mempool._getTxCount() ).toBe( nTxs );
 
         const to = 0;
@@ -209,8 +209,8 @@ describe("memIndexes but random", () => {
         );
 
         mempool._subTxCount( removed.length );
-        expectedAviableSpace = expectedAviableSpace + totRemovedSpace;
-        mempool._writeAviableSpace( expectedAviableSpace );
+        expectedAvailableSpace = expectedAvailableSpace + totRemovedSpace;
+        mempool._writeAvailableSpace( expectedAvailableSpace );
 
         const nextIndexes = readAllIndexes();
         const expectedNext = initialIndexes.slice( 0, to ).concat( moved );

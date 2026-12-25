@@ -11,14 +11,14 @@ Object.freeze( MempoolAppendStatus );
 export interface MempoolAppendResult {
     status: MempoolAppendStatus;
     nTxs: number;
-    aviableSpace: number;
+    availableSpace: number;
 }
 
 export function mempoolAppendResultToJson( res: MempoolAppendResult )
 {
     return {
-        staus: MempoolAppendStatus[ res.status ],
+        status: MempoolAppendStatus[ res.status ],
         nTxs: res.nTxs,
-        aviableSpace: res.aviableSpace,
+        availableSpace: res.availableSpace,
     };
 }

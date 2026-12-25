@@ -37,11 +37,10 @@ export interface _PrivateMempool extends IMempool {
     _deinitAppend(): void;
     _initDrop(): Promise<void>;
     _deinitDrop(): void;
-    _writeAviableSpace( n: number ): void;
-    _readAviableSpace(): number;
+    _writeAvailableSpace( n: number ): void;
     _decrementAviableSpace( n: number ): void;
     _getAppendInfos(): [ nTxs: number, aviableSpace: number ];
-    _readAviableSpace(): number;
+    _readAvailableSpace(): number;
     _unsafe_write( offset: number, data: Uint8Array ): void;
     _unsafe_read( offset: number, length: number ): Uint8Array;
     _read( offset: number, length: number ): Uint8Array;

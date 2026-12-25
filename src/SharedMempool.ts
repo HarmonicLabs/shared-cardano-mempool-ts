@@ -34,7 +34,7 @@ export interface TxHashAndSize{
 export interface IMempool {
     readonly config: SharedMempoolConfig;
     getTxCount(): Promise<number>;
-    getAviableSpace(): Promise<number>;
+    getAvailableSpace(): Promise<number>;
     getTxHashes(): Promise<MempoolTxHash[]>;
     getTxHashesAndSizes(): Promise<TxHashAndSize[]>;
     getTxs( hashes: MempoolTxHashLike[] ): Promise<MempoolTx[]>;
@@ -63,7 +63,7 @@ export const APPEND_QUEQUE_I32_IDX = 2;
 export const APPEND_INFO_BYTES_I32_IDX = 3;
 
 export const APPEND_INFO_BYTES_U8_IDX = APPEND_INFO_BYTES_I32_IDX * 4;
-export const AVIABLE_SPACE_U8_IDX = APPEND_INFO_BYTES_U8_IDX + 1;
+export const AVAILABLE_SPACE_U8_IDX = APPEND_INFO_BYTES_U8_IDX + 1;
 
 export const SINGLE_INDEX_SIZE = 4;
 export const TX_HASH_SIZE = 32;
@@ -74,13 +74,13 @@ export const TX_HASH_SIZE = 32;
     PERFORMING_DROP_mutex,                              // 4 bytes ( only i32 allows `Atomics.notify` and `Atomics.waitAsync` )
     reading_peers_count,                                // 4 bytes ( `Atomics.notify` and `Atomics.waitAsync` on 0 )
     append_queque,                                      // 4 bytes ( `Atomics.notify` and `Atomics.waitAsync` one at the time )
-    // tx_count ( 1 byte ) | aviable_space ( 3 bytes )  // 4 bytes, also `APPEND_INFO_BYTES`
-    tx_count | aviable_space,     
+    // tx_count ( 1 byte ) | available_space ( 3 bytes )  // 4 bytes, also `APPEND_INFO_BYTES`
+    tx_count | available_space,     
 
     // end of mutex bytes (N_MUTEX_BYTES)
 
     // length inferred by reading the following index
-    // last index length is inferred by `(size - startIndex) - aviableSpace`
+    // last index length is inferred by `(size - startIndex) - availableSpace`
     // the first tx index is always `startTxsU8` so we don't store it
     ...indexes,         // 4 bytes each, 4 * (maxTxs - 1) total
     ...hashes,          // 32 bytes each, 32 * maxTxs total
@@ -122,7 +122,7 @@ export class SharedMempool implements IMempool
             0,
             NOT_PERFORMING_DROP
         );
-        mempool._writeAviableSpace(
+        mempool._writeAvailableSpace(
             size - mempool.config.startTxsU8
         );
 
@@ -206,11 +206,11 @@ export class SharedMempool implements IMempool
         return n;
     }
 
-    async getAviableSpace(): Promise<number>
+    async getAvailableSpace(): Promise<number>
     {
         await this._makeSureNoDrop();
         this._incrementReadingPeers();
-        const n = this._readAviableSpace();
+        const n = this._readAvailableSpace();
         this._decrementReadingPeers();
         return n;
     }
@@ -296,7 +296,7 @@ export class SharedMempool implements IMempool
             const lastStart = buff[nTxs - 2];
             indexes[nTxs - 1] = {
                 start: lastStart,
-                size: (this.config.size - lastStart) - this._readAviableSpace()
+                size: (this.config.size - lastStart) - this._readAvailableSpace()
             };
         }
         return indexes;
@@ -348,23 +348,23 @@ export class SharedMempool implements IMempool
 
         await this._initAppend();
 
-        const [ nTxs, aviableSpace ] = this._getAppendInfos();
+        const [ nTxs, availableSpace ] = this._getAppendInfos();
         if(
             nTxs >= this.config.maxTxs
-            || aviableSpace < tx.byteLength
+            || availableSpace < tx.byteLength
         )
         {
             this._deinitAppend();
-            if( aviableSpace < tx.byteLength )
+            if( availableSpace < tx.byteLength )
             return {
                 status: MempoolAppendStatus.InsufficientSpace,
                 nTxs,
-                aviableSpace
+                availableSpace
             };
             else return {
                 status: MempoolAppendStatus.MaxTxsReached,
                 nTxs,
-                aviableSpace
+                availableSpace
             };
         }
 
@@ -374,7 +374,7 @@ export class SharedMempool implements IMempool
             return {
                 status: MempoolAppendStatus.AlreadyPresent,
                 nTxs,
-                aviableSpace
+                availableSpace
             };
         }
 
@@ -398,13 +398,13 @@ export class SharedMempool implements IMempool
 
         // finalize tx write
         this._incrementTxCount();
-        this._decrementAviableSpace( tx.byteLength );
+        this._decrementAvailableSpace( tx.byteLength );
 
         this._deinitAppend();
         return {
             status: MempoolAppendStatus.Ok,
             nTxs: nTxs + 1,
-            aviableSpace: aviableSpace - tx.byteLength
+            availableSpace: availableSpace - tx.byteLength
         };
     }
 
@@ -416,7 +416,7 @@ export class SharedMempool implements IMempool
             await initPromise;
         }
 
-        const [ nTxs, aviableSpace ] = this._getAppendInfos();
+        const [ nTxs, AvailableSpace ] = this._getAppendInfos();
 
         if( nTxs <= 0 ) // nothing to drop
         {
@@ -439,7 +439,7 @@ export class SharedMempool implements IMempool
             );
             view.fill( 0 );
 
-            this._writeAviableSpace(
+            this._writeAvailableSpace(
                 this.config.size - this.config.startTxsU8
             );
             this._writeTxCount( 0 );
@@ -457,14 +457,14 @@ export class SharedMempool implements IMempool
             // this is all we need to do
             // since all transactions remaining are already alligned to the start
             this._subTxCount( nTxsToDrop );
-            this._writeAviableSpace( aviableSpace + freeSpace )
+            this._writeAvailableSpace( AvailableSpace + freeSpace )
             this._deinitDrop();
             return;
         }
 
         const groups = groupConsecutiveTxs( indexedHashes, memIndexesToDrop );
 
-        let currAviableSpace = aviableSpace;
+        let currAvailableSpace = AvailableSpace;
         let currNTxs = nTxs;
     
         // if last group is at the end
@@ -475,7 +475,7 @@ export class SharedMempool implements IMempool
         {
             const { firstIdx, txs, size } = groups.pop()!;
             currNTxs -= txs;
-            currAviableSpace += size;
+            currAvailableSpace += size;
         }
 
         // from last to first
@@ -507,7 +507,7 @@ export class SharedMempool implements IMempool
             const moveTxsSize = (
                 this.config.size // entire memory size
                 - (start + size) // all space after the dropped txs 
-                - currAviableSpace // space actually used by txs
+                - currAvailableSpace // space actually used by txs
             );
 
             if( moveTxsSize <= 0 )
@@ -520,7 +520,7 @@ export class SharedMempool implements IMempool
                         cfg_size: this.config.size,
                         cfg_startTxsU8: this.config.startTxsU8,
                         start_plus_size: start + size,
-                        currAviableSpace,
+                        currAvailableSpace,
                         moveTxsSize,
                         groups,
                         groups_i: i,
@@ -535,11 +535,11 @@ export class SharedMempool implements IMempool
                 moveTxsSize
             );
             currNTxs -= txs;
-            currAviableSpace += size;
+            currAvailableSpace += size;
         }
 
         this._writeTxCount( currNTxs );
-        this._writeAviableSpace( currAviableSpace );
+        this._writeAvailableSpace( currAvailableSpace );
         this._deinitDrop();
     }
 
@@ -581,7 +581,7 @@ export class SharedMempool implements IMempool
 
     private _readTxs( hashes: MempoolTxHash[] ): [ buffs: ArrayBuffer[], indexes: MempoolIndex[], indexedHashes: IndexedHash[] ] | []
     {
-        const [ nTxs, aviableSpace ] = this._getAppendInfos();
+        const [ nTxs, AvailableSpace ] = this._getAppendInfos();
         if( nTxs <= 0 ) return [];
         
         const indexedHashes = this._unsafe_filterByHashPresent( hashes, nTxs );
@@ -821,7 +821,7 @@ export class SharedMempool implements IMempool
 
             return {
                 start,
-                size: this.config.size - start - this._readAviableSpace()
+                size: this.config.size - start - this._readAvailableSpace()
             };
         }
 
@@ -1080,7 +1080,7 @@ export class SharedMempool implements IMempool
         Atomics.notify( this.int32View, APPEND_QUEQUE_I32_IDX, 1 );
     }
 
-    private _getAppendInfos(): [ tx_count: number, aviable_space: number ]
+    private _getAppendInfos(): [ tx_count: number, Available_space: number ]
     {
         const buff = new ArrayBuffer( 4 );
         const u8 = new Uint8Array( buff );
@@ -1096,7 +1096,7 @@ export class SharedMempool implements IMempool
         ];
     }
 
-    private _readAviableSpace(): number
+    private _readAvailableSpace(): number
     {
         const buff = new ArrayBuffer( 4 );
         const u8 = new Uint8Array( buff );
@@ -1109,17 +1109,17 @@ export class SharedMempool implements IMempool
             u8[3]
         );
     }
-    private _writeAviableSpace( n: number ): void
+    private _writeAvailableSpace( n: number ): void
     {
         n = n & 0xffffff;
 
-        Atomics.store( this.u8View, AVIABLE_SPACE_U8_IDX + 2, n & 0xff );
-        Atomics.store( this.u8View, AVIABLE_SPACE_U8_IDX + 1, (n >> 8) & 0xff );
-        Atomics.store( this.u8View, AVIABLE_SPACE_U8_IDX, (n >> 16) & 0xff );
+        Atomics.store( this.u8View, AVAILABLE_SPACE_U8_IDX + 2, n & 0xff );
+        Atomics.store( this.u8View, AVAILABLE_SPACE_U8_IDX + 1, (n >> 8) & 0xff );
+        Atomics.store( this.u8View, AVAILABLE_SPACE_U8_IDX, (n >> 16) & 0xff );
     }
-    private _decrementAviableSpace( decr: number ): void
+    private _decrementAvailableSpace( decr: number ): void
     {
         // cannot sub because not alligned
-        this._writeAviableSpace( this._readAviableSpace() - decr );
+        this._writeAvailableSpace( this._readAvailableSpace() - decr );
     }
 }

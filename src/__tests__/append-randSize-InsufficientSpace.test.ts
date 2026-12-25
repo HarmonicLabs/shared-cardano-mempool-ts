@@ -32,10 +32,10 @@ describe("Mempool write and read", () => {
     SharedMempool.initMemory( mem );
     const mempool = new SharedMempool( mem ) as unknown as PrivateMempool;
 
-    const initialAviableSpace = mempool._readAviableSpace();
+    const initialAvailableSpace = mempool._readAvailableSpace();
     const maxTxs = mempool.config.maxTxs;
 
-    let expectedAviableSpace = initialAviableSpace;
+    let expectedAvailableSpace = initialAvailableSpace;
 
     describe("InsufficientSpace", () => {
         MAX_TX_SIZE = 16384;
@@ -43,7 +43,7 @@ describe("Mempool write and read", () => {
     
         test("mempool reset", () => {
             expect( mempool._getTxCount() ).toBe( 0 );
-            expect( mempool._readAviableSpace() ).toBe( initialAviableSpace );
+            expect( mempool._readAvailableSpace() ).toBe( initialAvailableSpace );
         });
     
         test("append until Error", async () => {
@@ -63,7 +63,7 @@ describe("Mempool write and read", () => {
                 if( status === MempoolAppendStatus.Ok )
                 {
                     expect( appendResult.nTxs ).toBe( ++i );
-                    expect( appendResult.aviableSpace ).toBe( expectedAviableSpace -= bytes.length );
+                    expect( appendResult.availableSpace ).toBe( expectedAvailableSpace -= bytes.length );
         
                     knownHashes.set( mempoolTxHashToString( hash ), txSize );
                 }
@@ -71,7 +71,7 @@ describe("Mempool write and read", () => {
                 {
                     expect( status ).toBe( MempoolAppendStatus.InsufficientSpace );
                     expect( appendResult.nTxs ).toBe( i );
-                    expect( appendResult.aviableSpace ).toBe( expectedAviableSpace );
+                    expect( appendResult.availableSpace ).toBe( expectedAvailableSpace );
                 }
             }
     

@@ -23,12 +23,12 @@ describe("Mempool write and read", () => {
     SharedMempool.initMemory( mem );
     const mempool = new SharedMempool( mem ) as unknown as PrivateMempool;
 
-    const initialAviableSpace = mempool._readAviableSpace();
+    const initialAvailableSpace = mempool._readAvailableSpace();
     const maxTxs = mempool.config.maxTxs;
-    const txSize = Math.floor( initialAviableSpace / maxTxs ) - 16;
+    const txSize = Math.floor( initialAvailableSpace / maxTxs ) - 16;
 
 
-    let expectedAviableSpace = initialAviableSpace;
+    let expectedAvailableSpace = initialAvailableSpace;
 
     test("append maxTx - 1", async () => {
 
@@ -39,14 +39,14 @@ describe("Mempool write and read", () => {
     
             expect( appendResult.status ).toBe( MempoolAppendStatus.Ok );
             expect( appendResult.nTxs ).toBe( ++i );
-            expect( appendResult.aviableSpace ).toBe( expectedAviableSpace -= bytes.length );
+            expect( appendResult.availableSpace ).toBe( expectedAvailableSpace -= bytes.length );
         }
 
     });
 
     test("read maxTx - 1", async () => {
         expect( await mempool.getTxCount() ).toBe( maxTxs - 1 );
-        expect( await mempool.getAviableSpace() ).toBe( expectedAviableSpace );
+        expect( await mempool.getAvailableSpace() ).toBe( expectedAvailableSpace );
         expect( await mempool.getTxHashes() ).toEqual( [ ...knownHashes.keys() ].map( mempoolTxHashFromString ) );
 
         expect( (await mempool.getTxHashesAndSizes()).map(({ size }) => size) )
@@ -60,7 +60,7 @@ describe("Mempool write and read", () => {
 
         expect( appendResult.status ).toBe( MempoolAppendStatus.Ok );
         expect( appendResult.nTxs ).toBe( maxTxs );
-        expect( appendResult.aviableSpace ).toBe( expectedAviableSpace -= bytes.length );
+        expect( appendResult.availableSpace ).toBe( expectedAvailableSpace -= bytes.length );
 
     });
 
@@ -71,7 +71,7 @@ describe("Mempool write and read", () => {
 
         expect( appendResult.status ).toBe( MempoolAppendStatus.MaxTxsReached );
         expect( appendResult.nTxs ).toBe( maxTxs );
-        expect( appendResult.aviableSpace ).toBe( expectedAviableSpace );
+        expect( appendResult.availableSpace ).toBe( expectedAvailableSpace );
 
         knownHashes.delete( mempoolTxHashToString( hash ) );
     });
@@ -81,9 +81,9 @@ describe("Mempool write and read", () => {
         .toBe( maxTxs );
     });
 
-    test("correct aviable space", async () => {
-        expect( await mempool.getAviableSpace() )
-        .toBe( expectedAviableSpace );
+    test("correct available space", async () => {
+        expect( await mempool.getAvailableSpace() )
+        .toBe( expectedAvailableSpace );
     });
 
     test("correct tx hashes", async () => {

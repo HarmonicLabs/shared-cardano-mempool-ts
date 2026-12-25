@@ -10,7 +10,7 @@ describe("Mempool append same tx twice", () => {
     SharedMempool.initMemory( mem );
     const mempool = new SharedMempool( mem ) as unknown as PrivateMempool;
 
-    const initialAviableSpace = mempool._readAviableSpace();
+    const initialAvailableSpace = mempool._readAvailableSpace();
 
     const size = 512;
 
@@ -27,7 +27,7 @@ describe("Mempool append same tx twice", () => {
 
         expect( appendResult.status ).toBe( MempoolAppendStatus.Ok );
         expect( appendResult.nTxs ).toBe( 1 );
-        expect( appendResult.aviableSpace ).toBe( initialAviableSpace - tx.length );
+        expect( appendResult.availableSpace ).toBe( initialAvailableSpace - tx.length );
 
     });
 
@@ -71,7 +71,7 @@ describe("Mempool append same tx twice", () => {
 
         expect( appendResult.status ).toBe( MempoolAppendStatus.AlreadyPresent );
         expect( appendResult.nTxs ).toBe( 1 );
-        expect( appendResult.aviableSpace ).toBe( initialAviableSpace - tx.length );
+        expect( appendResult.availableSpace ).toBe( initialAvailableSpace - tx.length );
 
     });
     

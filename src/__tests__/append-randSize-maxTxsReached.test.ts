@@ -33,13 +33,13 @@ describe("Mempool write and read", () => {
     SharedMempool.initMemory( mem );
     let mempool = new SharedMempool( mem ) as unknown as PrivateMempool;
 
-    const initialAviableSpace = mempool._readAviableSpace();
+    const initialAvailableSpace = mempool._readAvailableSpace();
     const maxTxs = mempool.config.maxTxs;
 
-    let expectedAviableSpace = initialAviableSpace;
+    let expectedAvailableSpace = initialAvailableSpace;
 
     describe("MaxTxsReached", () => {
-        MAX_TX_SIZE = Math.floor( initialAviableSpace / maxTxs ) - 32;
+        MAX_TX_SIZE = Math.floor( initialAvailableSpace / maxTxs ) - 32;
         MIN_TX_SIZE = 128;
 
         test("append until Error", async () => {
@@ -59,7 +59,7 @@ describe("Mempool write and read", () => {
                 if( status === MempoolAppendStatus.Ok )
                 {
                     expect( appendResult.nTxs ).toBe( ++i );
-                    expect( appendResult.aviableSpace ).toBe( expectedAviableSpace -= bytes.length );
+                    expect( appendResult.availableSpace ).toBe( expectedAvailableSpace -= bytes.length );
         
                     knownHashes.set( mempoolTxHashToString( hash ), txSize );
                 }
@@ -67,7 +67,7 @@ describe("Mempool write and read", () => {
                 {
                     expect( status ).toBe( MempoolAppendStatus.MaxTxsReached );
                     expect( appendResult.nTxs ).toBe( i );
-                    expect( appendResult.aviableSpace ).toBe( expectedAviableSpace );
+                    expect( appendResult.availableSpace ).toBe( expectedAvailableSpace );
                 }
             }
     
@@ -75,7 +75,7 @@ describe("Mempool write and read", () => {
     
         test("read maxTx", async () => {
             expect( await mempool.getTxCount() ).toBe( maxTxs );
-            expect( await mempool.getAviableSpace() ).toBe( expectedAviableSpace );
+            expect( await mempool.getAvailableSpace() ).toBe( expectedAvailableSpace );
             expect( await mempool.getTxHashes() ).toEqual( [ ...knownHashes.keys() ].map( mempoolTxHashFromString ) );
     
             expect( (await mempool.getTxHashesAndSizes()).map(({ size }) => size ))
